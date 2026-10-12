@@ -19,7 +19,8 @@ impl Stone {
     /// assert_eq!(Stone::White, Stone::Black.flip());
     /// ```
     #[must_use]
-    pub fn flip(self) -> Self {
+    #[inline]
+    pub const fn flip(self) -> Self {
         match self {
             Self::Black => Self::White,
             Self::White => Self::Black,

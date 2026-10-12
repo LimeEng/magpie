@@ -33,7 +33,7 @@ fn test_perft(depth: u8) {
 
 // https://web.archive.org/web/20120129063410/http://othello.dk/book/index.php/Aart_Bik
 fn perft_key(depth: u8) -> u64 {
-    #[allow(clippy::unreadable_literal)]
+    #[expect(clippy::unreadable_literal)]
     match depth {
         1 => 4,
         2 => 12,
@@ -71,7 +71,7 @@ fn perft(board: &Board, stone: Stone, passed: bool, depth: u8) -> u64 {
         moves
             .hot_bits()
             .map(|pos| {
-                let mut new_board = board.clone();
+                let mut new_board = *board;
                 new_board.play(stone, pos);
                 perft(&new_board, stone.flip(), false, depth - 1)
             })

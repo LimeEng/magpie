@@ -48,6 +48,9 @@ use serde::{Deserialize, Serialize};
 /// Operations that could violate this return [`Bitboard`] instead:
 ///
 /// - `Position & Position => Bitboard` (may produce 0 or multiple bits)
+/// - `Position & u64 => Bitboard` (may produce 0 bits)
+/// - `Position | u64 => Bitboard` (may produce multiple bits)
+/// - `Position ^ u64 => Bitboard` (may produce 0 or multiple bits)
 /// - `Position << T => Bitboard` (may shift bit out of range)
 /// - `Position >> T => Bitboard` (may shift bit out of range)
 ///
@@ -96,6 +99,12 @@ use serde::{Deserialize, Serialize};
 /// ```
 ///
 /// [`Bitboard`]: crate::othello::Bitboard
+///
+/// # Serde
+///
+/// With the `serde` feature enabled, `Position` serializes as its underlying
+/// `u64`, where MSB denotes A1 and LSB denotes H8 (as shown above).
+/// Deserialization validates that exactly one bit is set.
 #[cfg_attr(feature = "serde", derive(Serialize))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Position(pub(crate) u64);
@@ -118,7 +127,8 @@ impl Position {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[must_use]
-    pub fn raw(self) -> u64 {
+    #[inline]
+    pub const fn raw(self) -> u64 {
         self.0
     }
 
@@ -140,8 +150,10 @@ impl Position {
     ///
     /// [`Position`]: crate::othello::Position
     #[must_use]
-    pub fn rank(self) -> u8 {
-        (self.0.leading_zeros() / 8).try_into().unwrap()
+    #[inline]
+    #[expect(clippy::cast_possible_truncation)]
+    pub const fn rank(self) -> u8 {
+        (self.0.leading_zeros() / 8) as u8
     }
 
     /// Calculates the zero-indexed file the position is referring to.
@@ -162,8 +174,9 @@ impl Position {
     ///
     /// [`Position`]: crate::othello::Position
     #[must_use]
-    pub fn file(self) -> u8 {
-        (self.0.leading_zeros() % 8).try_into().unwrap()
+    #[inline]
+    pub const fn file(self) -> u8 {
+        (self.0.leading_zeros() % 8) as u8
     }
 }
 
@@ -184,18 +197,21 @@ impl Position {
 ///
 /// [`Position`]: crate::othello::Position
 impl Display for Position {
+    #[inline]
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(POSITIONS_AS_NOTATION[self.0.leading_zeros() as usize])
     }
 }
 
 impl From<Position> for Bitboard {
+    #[inline]
     fn from(position: Position) -> Self {
         Bitboard::from(position.0)
     }
 }
 
 impl From<Position> for u64 {
+    #[inline]
     fn from(position: Position) -> Self {
         position.0
     }
@@ -224,6 +240,7 @@ impl TryFrom<(u8, u8)> for Position {
     /// ```
     ///
     /// [`Position`]: crate::othello::Position
+    #[inline]
     fn try_from(pair: (u8, u8)) -> Result<Self, Self::Error> {
         let (rank, file) = pair;
         if rank > 7 || file > 7 {
@@ -254,14 +271,20 @@ impl TryFrom<(u8, u8)> for Position {
 impl FromStr for Position {
     type Err = PositionError;
 
+    #[inline]
     fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let text = text.to_lowercase();
-        let bitboard = POSITIONS_AS_NOTATION
-            .iter()
-            .position(|position| position == &text)
-            .map(|index| POSITIONS[index])
-            .ok_or(PositionError::InvalidNotation)?;
-        Ok(Position::new_unchecked(bitboard))
+        let bytes = text.as_bytes();
+        if bytes.len() != 2 {
+            return Err(PositionError::InvalidNotation);
+        }
+        let file = bytes[0].to_ascii_lowercase().wrapping_sub(b'a');
+        let rank = bytes[1].wrapping_sub(b'1');
+        if file > 7 || rank > 7 {
+            return Err(PositionError::InvalidNotation);
+        }
+        Ok(Position::new_unchecked(
+            POSITIONS[rank as usize * 8 + file as usize],
+        ))
     }
 }
 
@@ -281,6 +304,7 @@ impl TryFrom<u64> for Position {
     /// assert_eq!(p.raw(), num);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
+    #[inline]
     fn try_from(bitboard: u64) -> Result<Self, Self::Error> {
         // Equivalent to bitboard.count_ones() == 1
         // Suggested improvement from Clippy that might
@@ -311,6 +335,7 @@ impl TryFrom<Bitboard> for Position {
     /// ```
     ///
     /// [`Bitboard`]: crate::othello::Bitboard
+    #[inline]
     fn try_from(bitboard: Bitboard) -> Result<Self, Self::Error> {
         Position::try_from(bitboard.raw())
     }

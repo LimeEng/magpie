@@ -3,7 +3,7 @@
 
 # Magpie
 
-<img src="https://cdn.github.emileng.se/repo/magpie/logo.svg" width="200" alt="Magpie logo" align="right">
+<img src="https://cdn.emileng.se/projects/magpie/logo.svg" width="200" alt="Magpie logo" align="right">
 
 Magpie is a high-performance [Othello](https://en.wikipedia.org/wiki/Reversi) library built with bitboards and zero dependencies.
 

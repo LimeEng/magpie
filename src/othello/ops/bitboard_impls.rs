@@ -10,12 +10,14 @@ use std::{
 // =====[ Comparison with u64 ]=====
 
 impl PartialEq<u64> for Bitboard {
+    #[inline]
     fn eq(&self, other: &u64) -> bool {
         self.0 == *other
     }
 }
 
 impl PartialOrd<u64> for Bitboard {
+    #[inline]
     fn partial_cmp(&self, other: &u64) -> Option<Ordering> {
         self.0.partial_cmp(other)
     }
@@ -27,6 +29,7 @@ impl PartialOrd<u64> for Bitboard {
 
 impl BitAnd for Bitboard {
     type Output = Bitboard;
+    #[inline]
     fn bitand(self, rhs: Bitboard) -> Bitboard {
         Bitboard(self.0 & rhs.0)
     }
@@ -34,6 +37,7 @@ impl BitAnd for Bitboard {
 
 impl BitOr for Bitboard {
     type Output = Bitboard;
+    #[inline]
     fn bitor(self, rhs: Bitboard) -> Bitboard {
         Bitboard(self.0 | rhs.0)
     }
@@ -41,24 +45,28 @@ impl BitOr for Bitboard {
 
 impl BitXor for Bitboard {
     type Output = Bitboard;
+    #[inline]
     fn bitxor(self, rhs: Bitboard) -> Bitboard {
         Bitboard(self.0 ^ rhs.0)
     }
 }
 
 impl BitAndAssign for Bitboard {
+    #[inline]
     fn bitand_assign(&mut self, rhs: Bitboard) {
         self.0 &= rhs.0;
     }
 }
 
 impl BitOrAssign for Bitboard {
+    #[inline]
     fn bitor_assign(&mut self, rhs: Bitboard) {
         self.0 |= rhs.0;
     }
 }
 
 impl BitXorAssign for Bitboard {
+    #[inline]
     fn bitxor_assign(&mut self, rhs: Bitboard) {
         self.0 ^= rhs.0;
     }
@@ -68,6 +76,7 @@ impl BitXorAssign for Bitboard {
 
 impl BitAnd<u64> for Bitboard {
     type Output = Bitboard;
+    #[inline]
     fn bitand(self, rhs: u64) -> Bitboard {
         Bitboard(self.0 & rhs)
     }
@@ -75,6 +84,7 @@ impl BitAnd<u64> for Bitboard {
 
 impl BitOr<u64> for Bitboard {
     type Output = Bitboard;
+    #[inline]
     fn bitor(self, rhs: u64) -> Bitboard {
         Bitboard(self.0 | rhs)
     }
@@ -82,77 +92,89 @@ impl BitOr<u64> for Bitboard {
 
 impl BitXor<u64> for Bitboard {
     type Output = Bitboard;
+    #[inline]
     fn bitxor(self, rhs: u64) -> Bitboard {
         Bitboard(self.0 ^ rhs)
     }
 }
 
 impl BitAndAssign<u64> for Bitboard {
+    #[inline]
     fn bitand_assign(&mut self, rhs: u64) {
         self.0 &= rhs;
     }
 }
 
 impl BitOrAssign<u64> for Bitboard {
+    #[inline]
     fn bitor_assign(&mut self, rhs: u64) {
         self.0 |= rhs;
     }
 }
 
 impl BitXorAssign<u64> for Bitboard {
+    #[inline]
     fn bitxor_assign(&mut self, rhs: u64) {
         self.0 ^= rhs;
     }
 }
 
-// u64 OP Bitboard => u64
+// u64 OP Bitboard => Bitboard
 
 impl BitAnd<Bitboard> for u64 {
-    type Output = u64;
-    fn bitand(self, rhs: Bitboard) -> u64 {
-        self & rhs.0
+    type Output = Bitboard;
+    #[inline]
+    fn bitand(self, rhs: Bitboard) -> Bitboard {
+        Bitboard(self & rhs.0)
     }
 }
 
 impl BitOr<Bitboard> for u64 {
-    type Output = u64;
-    fn bitor(self, rhs: Bitboard) -> u64 {
-        self | rhs.0
+    type Output = Bitboard;
+    #[inline]
+    fn bitor(self, rhs: Bitboard) -> Bitboard {
+        Bitboard(self | rhs.0)
     }
 }
 
 impl BitXor<Bitboard> for u64 {
-    type Output = u64;
-    fn bitxor(self, rhs: Bitboard) -> u64 {
-        self ^ rhs.0
+    type Output = Bitboard;
+    #[inline]
+    fn bitxor(self, rhs: Bitboard) -> Bitboard {
+        Bitboard(self ^ rhs.0)
     }
 }
 
 impl BitAndAssign<Bitboard> for u64 {
+    #[inline]
     fn bitand_assign(&mut self, rhs: Bitboard) {
         *self &= rhs.0;
     }
 }
 
 impl BitOrAssign<Bitboard> for u64 {
+    #[inline]
     fn bitor_assign(&mut self, rhs: Bitboard) {
         *self |= rhs.0;
     }
 }
 
 impl BitXorAssign<Bitboard> for u64 {
+    #[inline]
     fn bitxor_assign(&mut self, rhs: Bitboard) {
         *self ^= rhs.0;
     }
 }
 
 impl PartialEq<Bitboard> for u64 {
+    #[inline]
     fn eq(&self, other: &Bitboard) -> bool {
         *self == other.0
     }
 }
 
 impl PartialOrd<Bitboard> for u64 {
+    #[inline]
     fn partial_cmp(&self, other: &Bitboard) -> Option<Ordering> {
         self.partial_cmp(&other.0)
     }
@@ -160,6 +182,7 @@ impl PartialOrd<Bitboard> for u64 {
 
 impl Not for Bitboard {
     type Output = Self;
+    #[inline]
     fn not(self) -> Self::Output {
         Self(!self.0)
     }
@@ -171,6 +194,7 @@ macro_rules! impl_shifts {
     ($($t:ty),+) => {$(
         impl Shl<$t> for Bitboard {
             type Output = Bitboard;
+            #[inline]
             fn shl(self, rhs: $t) -> Bitboard {
                 Bitboard(self.0 << rhs)
             }
@@ -178,18 +202,21 @@ macro_rules! impl_shifts {
 
         impl Shr<$t> for Bitboard {
             type Output = Bitboard;
+            #[inline]
             fn shr(self, rhs: $t) -> Bitboard {
                 Bitboard(self.0 >> rhs)
             }
         }
 
         impl ShlAssign<$t> for Bitboard {
+            #[inline]
             fn shl_assign(&mut self, rhs: $t) {
                 self.0 <<= rhs;
             }
         }
 
         impl ShrAssign<$t> for Bitboard {
+            #[inline]
             fn shr_assign(&mut self, rhs: $t) {
                 self.0 >>= rhs;
             }

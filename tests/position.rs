@@ -82,7 +82,7 @@ fn position_notation_parses_case_insensitively() {
 
 #[test]
 fn position_notation_rejects_invalid_input() {
-    for input in ["", "a", "a0", "i1", "a10", "é1"] {
+    for input in ["", "a", "a0", "a9", "i1", "1a", "`1", "a:", "a10", "é1"] {
         assert_eq!(
             input.parse::<Position>(),
             Err(PositionError::InvalidNotation)
