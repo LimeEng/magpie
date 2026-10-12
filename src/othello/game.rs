@@ -61,7 +61,19 @@ pub struct Game {
     next_player: Stone,
 }
 
+/// Represents the score of an Othello game as the number of stones each
+/// player has on the board.
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+pub struct Score {
+    /// The number of black stones on the board.
+    pub black: u8,
+    /// The number of white stones on the board.
+    pub white: u8,
+}
+
 /// This enum represents all states the game can be in.
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum Status {
     /// Indicates that the game has concluded with the specified winner.
@@ -70,6 +82,45 @@ pub enum Status {
     Draw,
     /// Indicates that the game is still in progress.
     Progressing,
+}
+
+impl Status {
+    /// Returns true if the game has concluded, either with a winner or in a
+    /// draw.
+    ///
+    /// # Examples
+    /// ```rust
+    /// use magpie::othello::{Status, Stone};
+    ///
+    /// assert!(Status::Win(Stone::Black).is_finished());
+    /// assert!(Status::Draw.is_finished());
+    /// assert!(!Status::Progressing.is_finished());
+    /// ```
+    #[must_use]
+    pub fn is_finished(self) -> bool {
+        !matches!(self, Status::Progressing)
+    }
+
+    /// Returns the winner of the game, if there is one.
+    ///
+    /// Returns `None` if the game is still in progress or concluded in a
+    /// draw.
+    ///
+    /// # Examples
+    /// ```rust
+    /// use magpie::othello::{Status, Stone};
+    ///
+    /// assert_eq!(Some(Stone::Black), Status::Win(Stone::Black).winner());
+    /// assert_eq!(None, Status::Draw.winner());
+    /// assert_eq!(None, Status::Progressing.winner());
+    /// ```
+    #[must_use]
+    pub fn winner(self) -> Option<Stone> {
+        match self {
+            Status::Win(stone) => Some(stone),
+            Status::Draw | Status::Progressing => None,
+        }
+    }
 }
 
 impl Game {
@@ -149,6 +200,7 @@ impl Game {
     /// assert!(game.current_turn() == Stone::Black);
     /// ```
     #[must_use]
+    #[inline]
     pub fn current_turn(&self) -> Stone {
         self.next_player
     }
@@ -170,10 +222,9 @@ impl Game {
     pub fn status(&self) -> Status {
         let finished = self.board.moves_for(self.next_player).is_empty();
         if finished {
-            let black_stones = self.board.bits_for(Stone::Black).count_set();
-            let white_stones = self.board.bits_for(Stone::White).count_set();
+            let score = self.score();
 
-            match black_stones.cmp(&white_stones) {
+            match score.black.cmp(&score.white) {
                 Ordering::Greater => Status::Win(Stone::Black),
                 Ordering::Less => Status::Win(Stone::White),
                 Ordering::Equal => Status::Draw,
@@ -223,7 +274,7 @@ impl Game {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn play(&mut self, pos: Position) -> Result<(), GameError> {
-        if self.is_legal_move(pos) {
+        if self.moves() & pos != 0 {
             self.board.play(self.next_player, pos);
             self.next_player = self.next_player.flip();
             // If the opponent has no legal moves their turn is passed,
@@ -250,8 +301,9 @@ impl Game {
     /// assert_eq!(board, Board::standard());
     /// ```
     #[must_use]
+    #[inline]
     pub fn board(&self) -> Board {
-        self.board.clone()
+        self.board
     }
 
     /// Checks if the supplied position is a legal move for the current player.
@@ -269,6 +321,7 @@ impl Game {
     /// assert_eq!(game.is_legal_move(pos), true);
     /// ```
     #[must_use]
+    #[inline]
     pub fn is_legal_move(&self, pos: Position) -> bool {
         self.board.is_legal_move(self.next_player, pos)
     }
@@ -283,6 +336,7 @@ impl Game {
     /// assert_eq!(4, game.moves().count_set());
     /// ```
     #[must_use]
+    #[inline]
     pub fn moves(&self) -> Bitboard {
         self.board.moves_for(self.next_player)
     }
@@ -302,8 +356,28 @@ impl Game {
     /// assert_eq!(black.count_set(), white.count_set());
     /// ```
     #[must_use]
+    #[inline]
     pub fn bits_for(&self, stone: Stone) -> Bitboard {
         self.board.bits_for(stone)
+    }
+
+    /// Returns the current score as the number of stones each player has on
+    /// the board.
+    ///
+    /// # Examples
+    /// ```rust
+    /// use magpie::othello::{Game, Score};
+    ///
+    /// let game = Game::new();
+    /// assert_eq!(game.score(), Score { black: 2, white: 2 });
+    /// ```
+    #[must_use]
+    #[inline]
+    pub fn score(&self) -> Score {
+        Score {
+            black: self.board.bits_for(Stone::Black).count_set(),
+            white: self.board.bits_for(Stone::White).count_set(),
+        }
     }
 
     /// Returns a bitboard representing the set of all empty squares on the board.
@@ -316,6 +390,7 @@ impl Game {
     /// assert_eq!(60, game.empty_squares().count_set());
     /// ```
     #[must_use]
+    #[inline]
     pub fn empty_squares(&self) -> Bitboard {
         self.board.empty_squares()
     }
@@ -332,6 +407,7 @@ impl Game {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     ///  ```
     #[must_use]
+    #[inline]
     pub fn stone_at(&self, pos: Position) -> Option<Stone> {
         self.board.stone_at(pos)
     }

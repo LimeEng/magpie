@@ -45,7 +45,8 @@ impl Bitboard {
     /// assert_eq!(Bitboard::EMPTY.raw(), 0);
     /// ```
     #[must_use]
-    pub fn raw(self) -> u64 {
+    #[inline]
+    pub const fn raw(self) -> u64 {
         self.0
     }
 
@@ -58,7 +59,8 @@ impl Bitboard {
     /// assert!(Bitboard::EMPTY.is_empty());
     /// ```
     #[must_use]
-    pub fn is_empty(self) -> bool {
+    #[inline]
+    pub const fn is_empty(self) -> bool {
         self.0 == 0
     }
 
@@ -71,8 +73,9 @@ impl Bitboard {
     /// assert_eq!(Bitboard::FILLED.count_set(), 64);
     /// ```
     #[must_use]
-    #[allow(clippy::cast_possible_truncation)]
-    pub fn count_set(self) -> u8 {
+    #[inline]
+    #[expect(clippy::cast_possible_truncation)]
+    pub const fn count_set(self) -> u8 {
         self.0.count_ones() as u8
     }
 
@@ -85,8 +88,9 @@ impl Bitboard {
     /// assert_eq!(Bitboard::FILLED.count_empty(), 0);
     /// ```
     #[must_use]
-    #[allow(clippy::cast_possible_truncation)]
-    pub fn count_empty(self) -> u8 {
+    #[inline]
+    #[expect(clippy::cast_possible_truncation)]
+    pub const fn count_empty(self) -> u8 {
         self.0.count_zeros() as u8
     }
 
@@ -108,12 +112,17 @@ impl Bitboard {
     /// ```
     /// The iterator always return 64 bitboards.
     ///
+    /// To iterate over only the set bits, use [`hot_bits`] instead.
+    ///
+    /// [`hot_bits`]: crate::othello::Bitboard::hot_bits
+    ///
     /// # Examples
     /// ```rust
     /// use magpie::othello::Bitboard;
     ///
     /// assert_eq!(Bitboard::FILLED.bits().len(), 64);
     ///  ```
+    #[inline]
     pub fn bits(self) -> impl ExactSizeIterator<Item = Bitboard> {
         POSITIONS.iter().map(move |m| self & *m)
     }
@@ -135,6 +144,11 @@ impl Bitboard {
     /// 000    001
     /// ```
     ///
+    /// To iterate over all 64 squares, including unset bits, use [`bits`]
+    /// instead.
+    ///
+    /// [`bits`]: crate::othello::Bitboard::bits
+    ///
     /// # Examples
     /// ```rust
     /// use magpie::othello::Bitboard;
@@ -142,6 +156,7 @@ impl Bitboard {
     /// let b: Bitboard = u64::from(u32::MAX).into();
     /// assert_eq!(b.hot_bits().len(), 32);
     ///  ```
+    #[inline]
     pub fn hot_bits(self) -> impl ExactSizeIterator<Item = Position> {
         HotBits {
             remaining: self.count_set(),
@@ -159,6 +174,7 @@ struct HotBits {
 impl Iterator for HotBits {
     type Item = Position;
 
+    #[inline]
     fn next(&mut self) -> Option<Self::Item> {
         if self.bitboard.is_empty() {
             None
@@ -174,18 +190,21 @@ impl Iterator for HotBits {
 }
 
 impl ExactSizeIterator for HotBits {
+    #[inline]
     fn len(&self) -> usize {
         self.remaining.into()
     }
 }
 
 impl From<u64> for Bitboard {
+    #[inline]
     fn from(bitboard: u64) -> Self {
         Bitboard(bitboard)
     }
 }
 
 impl From<Bitboard> for u64 {
+    #[inline]
     fn from(bitboard: Bitboard) -> Self {
         bitboard.0
     }

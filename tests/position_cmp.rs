@@ -76,7 +76,7 @@ fn position_partialeq_position(a: ShadowPosition, b: ShadowPosition) -> bool {
 }
 
 #[quickcheck]
-#[allow(clippy::nonminimal_bool)]
+#[expect(clippy::nonminimal_bool)]
 fn position_partialeq_u64(p: ShadowPosition) -> bool {
     let p = pos(p);
     let val = p.raw();

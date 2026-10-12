@@ -44,6 +44,13 @@ fn bitboard_bitand_assign_position(a: u64, b: ShadowPosition) -> bool {
 }
 
 #[quickcheck]
+fn position_bitand_u64(a: ShadowPosition, b: u64) -> bool {
+    let a = pos(a);
+    let result: Bitboard = a & b;
+    result == bb(a.raw() & b)
+}
+
+#[quickcheck]
 fn u64_bitand_position(a: u64, b: ShadowPosition) -> bool {
     let b = pos(b);
     (a & b) == (a & b.raw())
@@ -89,6 +96,13 @@ fn bitboard_bitor_assign_position(a: u64, b: ShadowPosition) -> bool {
 }
 
 #[quickcheck]
+fn position_bitor_u64(a: ShadowPosition, b: u64) -> bool {
+    let a = pos(a);
+    let result: Bitboard = a | b;
+    result == bb(a.raw() | b)
+}
+
+#[quickcheck]
 fn u64_bitor_position(a: u64, b: ShadowPosition) -> bool {
     let b = pos(b);
     (a | b) == (a | b.raw())
@@ -131,6 +145,13 @@ fn bitboard_bitxor_assign_position(a: u64, b: ShadowPosition) -> bool {
     let mut x = bb(a);
     x ^= b;
     x == bb(a ^ b.raw())
+}
+
+#[quickcheck]
+fn position_bitxor_u64(a: ShadowPosition, b: u64) -> bool {
+    let a = pos(a);
+    let result: Bitboard = a ^ b;
+    result == bb(a.raw() ^ b)
 }
 
 #[quickcheck]

@@ -47,7 +47,7 @@ use serde::{Deserialize, Serialize};
 // This shadow type can be deserialized and nothing else. Thanks to some Serde
 // magic it is possible to reuse the TryFrom trait and get proper validation.
 #[cfg_attr(feature = "serde", serde(try_from = "ShadowBoard"))]
-#[derive(Clone, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct Board {
     black_stones: Bitboard,
     white_stones: Bitboard,
@@ -69,7 +69,8 @@ impl Board {
     /// assert_eq!(64, board.empty_squares().count_set());
     /// ```
     #[must_use]
-    pub fn empty() -> Self {
+    #[inline]
+    pub const fn empty() -> Self {
         Self {
             black_stones: Bitboard::EMPTY,
             white_stones: Bitboard::EMPTY,
@@ -101,10 +102,11 @@ impl Board {
     /// assert_eq!(60, board.empty_squares().count_set());
     /// ```
     #[must_use]
-    pub fn standard() -> Self {
+    #[inline]
+    pub const fn standard() -> Self {
         Self {
-            black_stones: BLACK_START_POS.into(),
-            white_stones: WHITE_START_POS.into(),
+            black_stones: Bitboard(BLACK_START_POS),
+            white_stones: Bitboard(WHITE_START_POS),
         }
     }
 
@@ -128,6 +130,7 @@ impl Board {
     /// assert!(!board.is_valid());
     /// ```
     #[must_use]
+    #[inline]
     pub fn is_valid(&self) -> bool {
         self.black_stones & self.white_stones == 0
     }
@@ -155,6 +158,7 @@ impl Board {
     /// assert_ne!(board, Board::empty());
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
+    #[inline]
     pub fn place_stone_unchecked(&mut self, stone: Stone, pos: Bitboard) {
         match stone {
             Stone::Black => self.black_stones |= pos,
@@ -181,6 +185,7 @@ impl Board {
     /// board.remove_stone_unchecked(Stone::White, white_stones);
     /// assert_eq!(board, Board::empty());
     /// ```
+    #[inline]
     pub fn remove_stone_unchecked(&mut self, stone: Stone, pos: Bitboard) {
         match stone {
             Stone::Black => self.black_stones &= !pos,
@@ -257,7 +262,8 @@ impl Board {
     /// assert_eq!(black.count_set(), white.count_set());
     /// ```
     #[must_use]
-    pub fn bits_for(&self, stone: Stone) -> Bitboard {
+    #[inline]
+    pub const fn bits_for(&self, stone: Stone) -> Bitboard {
         match stone {
             Stone::Black => self.black_stones,
             Stone::White => self.white_stones,
@@ -355,8 +361,9 @@ impl Board {
     /// assert_eq!(60, board.empty_squares().count_set());
     /// ```
     #[must_use]
-    pub fn empty_squares(&self) -> Bitboard {
-        !(self.black_stones | self.white_stones)
+    #[inline]
+    pub const fn empty_squares(&self) -> Bitboard {
+        Bitboard(!(self.black_stones.0 | self.white_stones.0))
     }
 
     /// Queries the board at the specified position for the presence of a stone.
@@ -371,6 +378,7 @@ impl Board {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     ///  ```
     #[must_use]
+    #[inline]
     pub fn stone_at(&self, pos: Position) -> Option<Stone> {
         if self.black_stones & pos > 0 {
             Some(Stone::Black)
@@ -409,6 +417,7 @@ struct ShadowBoard {
 impl std::convert::TryFrom<ShadowBoard> for Board {
     type Error = BoardError;
 
+    #[inline]
     fn try_from(unchecked: ShadowBoard) -> Result<Self, Self::Error> {
         Board::try_from((unchecked.black_stones, unchecked.white_stones))
     }
@@ -451,6 +460,7 @@ impl TryFrom<(u64, u64)> for Board {
     /// let board = Board::try_from((black, white));
     /// assert_eq!(Ok(Board::standard()), board);
     /// ```
+    #[inline]
     fn try_from(stones: (u64, u64)) -> Result<Self, Self::Error> {
         let (black_stones, white_stones) = stones;
         if black_stones & white_stones != 0 {
@@ -483,6 +493,7 @@ impl TryFrom<(Bitboard, Bitboard)> for Board {
     /// let board = Board::try_from((black, white));
     /// assert_eq!(Ok(Board::standard()), board);
     /// ```
+    #[inline]
     fn try_from(stones: (Bitboard, Bitboard)) -> Result<Self, Self::Error> {
         let (black_stones, white_stones) = stones;
         Board::try_from((black_stones.raw(), white_stones.raw()))

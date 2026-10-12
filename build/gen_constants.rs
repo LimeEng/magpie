@@ -5,7 +5,7 @@ use std::{
     path::Path,
 };
 
-#[allow(dead_code)]
+#[expect(dead_code)]
 mod common;
 mod shift_rays;
 

@@ -2,9 +2,9 @@ use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use magpie::othello::{Bitboard, Board, Position, Stone};
 use std::hint::black_box;
 
-fn bench_clone(c: &mut Criterion) {
+fn bench_copy(c: &mut Criterion) {
     let board = Board::standard();
-    c.bench_function("clone", |b| b.iter(|| board.clone()));
+    c.bench_function("copy", |b| b.iter(|| black_box(board)));
 }
 
 fn bench_legal_moves(c: &mut Criterion) {
@@ -19,7 +19,8 @@ fn bench_play(c: &mut Criterion) {
     let pos = "e5".parse().unwrap();
     c.bench_function("play", |b| {
         b.iter(|| {
-            board.clone().play(black_box(Stone::Black), black_box(pos));
+            let mut board = black_box(board);
+            board.play(black_box(Stone::Black), black_box(pos));
         });
     });
 }
@@ -62,7 +63,7 @@ fn bench_perft(c: &mut Criterion) {
 
 criterion_group!(
     benches,
-    bench_clone,
+    bench_copy,
     bench_legal_moves,
     bench_play,
     bench_legal_move_check,
@@ -99,7 +100,7 @@ fn test_perft(depth: u8) {
 
 // https://web.archive.org/web/20120129063410/http://othello.dk/book/index.php/Aart_Bik
 fn perft_key(depth: u8) -> u64 {
-    #[allow(clippy::unreadable_literal)]
+    #[expect(clippy::unreadable_literal)]
     match depth {
         1 => 4,
         2 => 12,
@@ -137,7 +138,7 @@ fn perft(board: &Board, stone: Stone, passed: bool, depth: u8) -> u64 {
         moves
             .hot_bits()
             .map(|pos| {
-                let mut new_board = board.clone();
+                let mut new_board = *board;
                 new_board.play(stone, pos);
                 perft(&new_board, stone.flip(), false, depth - 1)
             })
