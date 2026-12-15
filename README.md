@@ -10,7 +10,7 @@ Magpie is a high-performance [Othello](https://en.wikipedia.org/wiki/Reversi) li
 Magpie offers two abstraction levels:
 
 - **Game API**: rule-checked, turn-aware game logic and state management. Enforces legal moves, tracks turns, and passes automatically when a player has no legal moves.
-- **Board API**: lower-level, unchecked board operations for maximum performance.  Useful when building engines.
+- **Board API**: lower-level, unchecked board operations for maximum performance. Useful when building engines.
 
 ## Getting Started
 
@@ -43,7 +43,7 @@ cargo add magpie -F serde
 
 Examples are [described here](/examples).
 
-Curious to play? One example features a functional Othello game with a random AI opponent. Run `cargo run --example human_vs_ai` to start a game!
+Curious to play? One example features a functional Othello game with a AI opponent that plays randomly. Run `cargo run --example human_vs_ai` to start a game!
 
 ## Benchmarks
 
