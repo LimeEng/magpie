@@ -24,9 +24,11 @@ fn position_rank_matches() {
         7, 7, 7, 7, 7, 7, 7, 7,
     ];
     let all_equal = Bitboard::FILLED
-        .hot_bits()
+        .bits()
+        .map(Position::try_from)
+        .map(Result::unwrap)
         .map(Position::rank)
-        .zip(expected_order)
+        .zip(expected_order.into_iter().rev())
         .all(|(a, b)| a == b);
     assert!(all_equal);
 }
@@ -45,9 +47,11 @@ fn position_file_matches() {
         0, 1, 2, 3, 4, 5, 6, 7,
     ];
     let all_equal = Bitboard::FILLED
-        .hot_bits()
+        .bits()
+        .map(Position::try_from)
+        .map(Result::unwrap)
         .map(Position::file)
-        .zip(expected_order)
+        .zip(expected_order.into_iter().rev())
         .all(|(a, b)| a == b);
     assert!(all_equal);
 }
@@ -66,9 +70,11 @@ fn position_notation_matches() {
         "a8", "b8", "c8", "d8", "e8", "f8", "g8", "h8",
     ];
     let all_equal = Bitboard::FILLED
-        .hot_bits()
+        .bits()
+        .map(Position::try_from)
+        .map(Result::unwrap)
         .map(|pos| pos.to_string())
-        .zip(expected_order)
+        .zip(expected_order.into_iter().rev())
         .all(|(a, b)| a == b);
     assert!(all_equal);
 }

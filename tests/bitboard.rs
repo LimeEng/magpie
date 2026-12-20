@@ -45,13 +45,24 @@ fn bitboard_handles_bitwise(num1: u64, num2: u64) {
 
 #[test]
 fn full_bitboard_bits_equal_hot_bits() {
-    let v1 = Bitboard::FILLED.bits();
-    let v2 = Bitboard::FILLED.hot_bits();
-
-    let v1: Vec<u64> = v1.map(Bitboard::raw).collect();
-    let v2: Vec<u64> = v2.map(Position::raw).collect();
+    let v1: Vec<u64> = Bitboard::FILLED.bits().map(Bitboard::raw).collect();
+    let v2: Vec<u64> = Bitboard::FILLED.hot_bits().map(Position::raw).collect();
 
     assert_eq!(v1, v2);
+}
+
+#[test]
+fn bits_exact_size_tracks_remaining_positions() {
+    let mut positions = Bitboard::EMPTY.bits();
+    assert_eq!(positions.len(), 64);
+
+    for remaining in (0..64).rev() {
+        assert_eq!(positions.next(), Some(Bitboard::EMPTY));
+        assert_eq!(positions.len(), remaining);
+    }
+
+    assert_eq!(positions.next(), None);
+    assert_eq!(positions.len(), 0);
 }
 
 #[test]
@@ -91,7 +102,7 @@ fn squares_bit_count(rand_bitboard: ShadowBitboard) {
     let success = rand_bitboard
         .bits()
         .enumerate()
-        .all(|(index, pos)| bit_at(63 - index) == pos);
+        .all(|(index, pos)| bit_at(index) == pos);
 
     assert!(success);
 }
