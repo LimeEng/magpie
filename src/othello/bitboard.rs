@@ -96,6 +96,9 @@ impl Bitboard {
 
     /// Extracts each bit as its own bitboard.
     ///
+    /// Bits are yielded from least significant bit to most significant bit
+    /// (`h8` to `a1`).
+    ///
     /// For example, given the following (tiny) bitboard:
     /// ```text
     /// 111
@@ -106,11 +109,11 @@ impl Bitboard {
     /// The iterator will break up that bitboard and yield the following
     /// bitboards:
     /// ```text
-    /// 100    010    001    000    000    000    000    000    000
+    /// 000    000    000    000    000    000    001    010    100
     /// 000 => 000 => 000 => 000 => 000 => 000 => 000 => 000 => 000
-    /// 000    000    000    000    000    000    100    010    001
+    /// 001    010    100    000    000    000    000    000    000
     /// ```
-    /// The iterator always return 64 bitboards.
+    /// The iterator always returns 64 bitboards.
     ///
     /// To iterate over only the set bits, use [`hot_bits`] instead.
     ///
@@ -124,10 +127,13 @@ impl Bitboard {
     ///  ```
     #[inline]
     pub fn bits(self) -> impl ExactSizeIterator<Item = Bitboard> {
-        POSITIONS.iter().map(move |m| self & *m)
+        POSITIONS.iter().rev().map(move |m| self & *m)
     }
 
     /// Extracts each bit set to one as its own bitboard.
+    ///
+    /// Set bits are yielded from least significant bit to most significant bit
+    /// (`h8` to `a1`).
     ///
     /// For example, given the following (tiny) bitboard:
     /// ```text
@@ -136,12 +142,12 @@ impl Bitboard {
     /// 001
     /// ```
     ///
-    /// The iterator will break up that bitboard and yield the following
+    /// The iterator breaks up that bitboard and yields the following
     /// bitboards:
     /// ```text
-    /// 100    000
+    /// 000    100
     /// 000 => 000
-    /// 000    001
+    /// 001    000
     /// ```
     ///
     /// To iterate over all 64 squares, including unset bits, use [`bits`]
@@ -158,41 +164,37 @@ impl Bitboard {
     ///  ```
     #[inline]
     pub fn hot_bits(self) -> impl ExactSizeIterator<Item = Position> {
-        HotBits {
-            remaining: self.count_set(),
-            bitboard: self,
-        }
+        HotBits { bitboard: self }
     }
 }
 
 #[derive(Clone, Debug)]
 struct HotBits {
-    remaining: u8,
     bitboard: Bitboard,
 }
+
+impl ExactSizeIterator for HotBits {}
 
 impl Iterator for HotBits {
     type Item = Position;
 
     #[inline]
     fn next(&mut self) -> Option<Self::Item> {
-        if self.bitboard.is_empty() {
+        let raw = self.bitboard.raw();
+        if raw == 0 {
             None
         } else {
-            self.remaining -= 1;
-            // Original line: 1 << (63 - self.bitboard.raw().leading_zeros());
-            let position = 1 << self.bitboard.raw().ilog2();
-            self.bitboard ^= position;
+            let position = raw.isolate_lowest_one();
+            self.bitboard &= raw.wrapping_sub(1);
 
             Some(Position::new_unchecked(position))
         }
     }
-}
 
-impl ExactSizeIterator for HotBits {
     #[inline]
-    fn len(&self) -> usize {
-        self.remaining.into()
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let len = self.bitboard.count_set().into();
+        (len, Some(len))
     }
 }
 
